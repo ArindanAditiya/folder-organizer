@@ -1,63 +1,66 @@
 import os
-import shutil
+import time
 
-from config import ARCHIVE_PATH
-
-
-MONTH_NAMES = {
-    1: "JANUARI",
-    2: "FEBRUARI",
-    3: "MARET",
-    4: "APRIL",
-    5: "MEI",
-    6: "JUNI",
-    7: "JULI",
-    8: "AGUSTUS",
-    9: "SEPTEMBER",
-    10: "OKTOBER",
-    11: "NOVEMBER",
-    12: "DESEMBER"
-}
+from config import MONTH_NAMES
 
 
-def organize_folder(folder_path, folder_name, data):
+def organize_folder(folder_path):
 
-    year = data["year"]
-    month = data["month"]
+    folder_name = os.path.basename(folder_path)
 
-    month_folder = f"{month}. {MONTH_NAMES[month]}"
+    try:
 
-    # target:
-    # D:/@2026/4. APRIL/
+        year, month, _ = folder_name.split(" ")[0].split("-")
+
+    except ValueError:
+
+        return
+
+    month_folder = MONTH_NAMES.get(month)
+
+    if not month_folder:
+
+        return
+
+    drive = os.path.splitdrive(folder_path)[0] + "/"
+
     target_path = os.path.join(
-        ARCHIVE_PATH,
+        drive,
         f"@{year}",
         month_folder
     )
 
-    # buat folder otomatis kalau belum ada
     os.makedirs(target_path, exist_ok=True)
 
-    # folder tujuan akhir
-    destination_folder = os.path.join(
+    destination = os.path.join(
         target_path,
         folder_name
     )
 
-    # skip kalau folder tujuan sudah ada
-    if os.path.exists(destination_folder):
+    # kalau sudah ada skip
+    if os.path.exists(destination):
 
-        print(f"[EXIST] {folder_name}")
+        print(f"\n⚠️ Folder sudah ada:")
+        print(destination)
 
         return
 
-    try:
+    # retry rename
+    for attempt in range(5):
 
-        # pindahkan folder
-        shutil.move(folder_path, destination_folder)
+        try:
 
-        print(f"[MOVED] {folder_name}")
+            os.rename(folder_path, destination)
 
-    except Exception as e:
+            print(f"\n⚡ Instant Move")
+            print(f"📂 {folder_name}")
+            print(f"➡️ {destination}\n")
 
-        print(f"[ERROR] {folder_name} -> {e}")
+            return
+
+        except PermissionError:
+
+            time.sleep(0.2)
+
+    print(f"\n❌ Gagal memindahkan:")
+    print(folder_name)

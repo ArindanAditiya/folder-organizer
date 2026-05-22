@@ -1,66 +1,72 @@
-from watchdog.observers import Observer
-from watchdog.events import FileSystemEventHandler
-
-from validator import parse_folder
-from organizer import organize_folder
-from config import SOURCE_PATH
-
-import time
 import os
+import time
+import string
+
+from watchdog.observers import Observer
+
+from event_handler import FolderHandler
 
 
-class FolderHandler(FileSystemEventHandler):
+def get_all_drives():
 
-    def on_moved(self, event):
+    drives = []
 
-        # hanya folder
-        if not event.is_directory:
-            return
+    for letter in string.ascii_uppercase:
 
-        # path lengkap folder setelah rename
-        folder_path = event.dest_path
+        drive = f"{letter}:/"
 
-        # ambil nama folder saja
-        folder_name = os.path.basename(folder_path)
+        if os.path.exists(drive):
 
-        # validasi nama folder
-        result = parse_folder(folder_name)
+            drives.append(drive)
 
-        if result:
-
-            print(f"[VALID] {folder_name}")
-
-            organize_folder(
-                folder_path,
-                folder_name,
-                result
-            )
-
-        else:
-            print(f"[SKIP] {folder_name}")
+    return drives
 
 
 def start_watching():
 
     event_handler = FolderHandler()
 
-    observer = Observer()
+    observers = []
 
-    observer.schedule(
-        event_handler,
-        SOURCE_PATH,
-        recursive=True
-    )
+    drives = get_all_drives()
 
-    observer.start()
+    print("💾 Drives ditemukan:\n")
 
-    print("👀 Watching rename events...")
+    for drive in drives:
+
+        print(f"✅ {drive}")
+
+    print("\n🚀 Folder Organizer Active...\n")
+
+    for drive in drives:
+
+        observer = Observer()
+
+        observer.schedule(
+            event_handler,
+            drive,
+            recursive=True
+        )
+
+        observer.start()
+
+        observers.append(observer)
+
+        print(f"👀 Watching {drive}")
 
     try:
+
         while True:
             time.sleep(1)
 
     except KeyboardInterrupt:
-        observer.stop()
 
-    observer.join()
+        print("\n🛑 Stopping Organizer...\n")
+
+        for observer in observers:
+
+            observer.stop()
+
+    for observer in observers:
+
+        observer.join()

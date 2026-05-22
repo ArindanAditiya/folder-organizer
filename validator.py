@@ -1,60 +1,8 @@
-def parse_folder(name):
+import re
 
-    name = name.strip()
 
-    # kosong
-    if not name:
-        return None
+def is_valid_folder_name(folder_name):
 
-    # harus diawali angka
-    if not name[0].isdigit():
-        return None
+    pattern = r"^\d{4}-\d{2}-\d{2}\s.+"
 
-    parts = name.split(" ")
-
-    # minimal harus ada tanggal + nama
-    if len(parts) < 2:
-        return None
-
-    date_part = parts[0]
-
-    # harus pakai dash
-    if "-" not in date_part:
-        return None
-
-    ymd = date_part.split("-")
-
-    # harus 3 bagian
-    if len(ymd) != 3:
-        return None
-
-    year, month, day = ymd
-
-    # semua harus angka
-    if not (
-        year.isdigit()
-        and month.isdigit()
-        and day.isdigit()
-    ):
-        return None
-
-    # tahun harus 4 digit
-    if len(year) != 4:
-        return None
-
-    month = int(month)
-    day = int(day)
-
-    # validasi bulan
-    if month < 1 or month > 12:
-        return None
-
-    # validasi tanggal
-    if day < 1 or day > 31:
-        return None
-
-    return {
-        "year": year,
-        "month": month,
-        "day": day
-    }
+    return re.match(pattern, folder_name)
